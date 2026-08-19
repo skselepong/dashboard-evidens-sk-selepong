@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="ms" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Evidens SKPM Kualiti @ Sekolah - SK Selepong</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        heading: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        dark: '#050505',
+                        primary: '#0B1B3D',
+                        slate: '#64748B',
+                        gold: '#FFB800',
+                        amberGlow: 'rgba(255, 184, 0, 0.5)',
+                        blueGlow: 'rgba(56, 189, 248, 0.3)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- jsPDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        body {
+            background-color: #050505;
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+
+        /* Animated Background Orbs */
+        .bg-orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(100px);
+            z-index: -1;
+            animation: float 20s infinite ease-in-out alternate;
+        }
+        .orb-1 {
+            width: 400px; height: 400px;
+            background: rgba(11, 27, 61, 0.8);
+            top: -100px; left: -100px;
+        }
+        .orb-2 {
+            width: 300px; height: 300px;
+            background: rgba(255, 184, 0, 0.15);
+            bottom: 10%; right: -50px;
+            animation-delay: -5s;
+        }
+        .orb-3 {
+            width: 250px; height: 250px;
+            background: rgba(56, 189, 248, 0.2);
+            top: 40%; left: 30%;
+            animation-delay: -10s;
+        }
+
+        @keyframes float {
+            0% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(30px, 50px) scale(1.1); }
+            100% { transform: translate(-20px, 20px) scale(0.9); }
+        }
+
+        /* Glassmorphism */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.4);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Card Hover Effects */
+        .std-card:hover {
+            transform: translateY(-5px) scale(1.02);
+            border-color: rgba(255, 184, 0, 0.6);
+            box-shadow: 0 10px 40px rgba(255, 184, 0, 0.15), inset 0 0 20px rgba(255, 184, 0, 0.05);
+            z-index: 10;
+        }
+        
+        .std-card:hover .icon-box {
+            color: #FFB800;
+            text-shadow: 0 0 15px rgba(255, 184, 0, 0.6);
+            transform: scale(1.1);
+        }
+
+        .icon-box {
+            transition: all 0.3s ease;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #050505; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e293b; 
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #334155; 
+        }
+
+        /* File Upload Area */
+        .upload-area {
+            border: 2px dashed rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+        .upload-area:hover, .upload-area.dragover {
+            border-color: #FFB800;
+            background: rgba(255, 184, 0, 0.05);
+        }
+
+        .loader {
+            border: 3px solid rgba(255,255,255,0.1);
+            border-top: 3px solid #FFB800;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="antialiased min-h-screen relative pb-10">
+
+    <!-- Background Orbs -->
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+    <div class="bg-orb orb-3"></div>
+
+    <!-- Main Container -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+        
+        <!-- HEADER -->
+        <header class="glass-panel rounded-3xl p-6 mb-8 flex flex-col md:flex-row items-center justify-between gap-6 border-t border-t-white/10">
+            <div class="flex items-center gap-5">
+                <div class="w-20 h-20 rounded-full bg-white/5 p-2 border border-white/10 flex-shrink-0">
+                    <img src="https://i.postimg.cc/13M29WJg/LOGO-SK-SELEPONG-removebg-preview.png" alt="Logo SK Selepong" class="w-full h-full object-contain filter drop-shadow-lg">
+                </div>
+                <div>
+                    <h1 class="text-3xl md:text-4xl font-heading font-bold tracking-tight text-white drop-shadow-md">
+                        SK SELEPONG
+                    </h1>
+                    <p class="text-gold font-medium tracking-widest text-sm mt-1 uppercase">SKPM Kualiti @ Sekolah (SK@S)</p>
+                </div>
+            </div>
+            <div class="text-center md:text-right border-l-0 md:border-l md:border-white/10 md:pl-6">
+                <h2 class="text-xl font-heading font-bold text-white tracking-wide">DASHBOARD EVIDENS</h2>
+                <p class="text-slate text-sm">Sistem Pengurusan Fail Digital</p>
+            </div>
+        </header>
+
+        <!-- BENTO GRID LAYOUT -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- LEFT COLUMN: PROFIL PENTADBIRAN -->
+            <div class="lg:col-span-3 space-y-6">
+                <div class="glass-panel rounded-3xl p-6 relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-600 to-blue-400"></div>
+                    <h3 class="font-heading font-semibold text-lg text-white mb-6 flex items-center gap-2">
+                        <i class="fa-solid fa-users-gear text-blue-400"></i> Pentadbiran
+                    </h3>
+                    
+                    <div class="space-y-5">
+                        <!-- Profile 1 -->
+                        <div class="flex items-center gap-4 group">
+                            <img src="https://i.postimg.cc/nrcQthzj/1.png" alt="Guru Besar" class="w-14 h-14 rounded-full object-cover border-2 border-white/20 cursor-pointer hover:border-gold transition-colors shadow-lg profile-img">
+                            <div>
+                                <p class="text-xs text-gold font-semibold uppercase tracking-wider">Guru Besar</p>
+                                <p class="text-sm text-white font-medium">Sidai @ Sigai Anak Kilau</p>
+                            </div>
+                        </div>
+                        <!-- Profile 2 -->
+                        <div class="flex items-center gap-4 group">
+                            <img src="https://i.postimg.cc/59nCSL7n/2.png" alt="PK Pentadbiran" class="w-14 h-14 rounded-full object-cover border-2 border-white/20 cursor-pointer hover:border-gold transition-colors shadow-lg profile-img">
+                            <div>
+                                <p class="text-xs text-blue-400 font-semibold uppercase tracking-wider">PK Pentadbiran</p>
+                                <p class="text-sm text-white font-medium">Fredie Anak Beliang</p>
+                            </div>
+                        </div>
+                        <!-- Profile 3 -->
+                        <div class="flex items-center gap-4 group">
+                            <img src="https://i.postimg.cc/4N0HrZTy/3.png" alt="PK HEM" class="w-14 h-14 rounded-full object-cover border-2 border-white/20 cursor-pointer hover:border-gold transition-colors shadow-lg profile-img">
+                            <div>
+                                <p class="text-xs text-blue-400 font-semibold uppercase tracking-wider">PK Hal Ehwal Murid</p>
+                                <p class="text-sm text-white font-medium">Bau Anak Richard</p>
+                            </div>
+                        </div>
+                        <!-- Profile 4 -->
+                        <div class="flex items-center gap-4 group">
+                            <img src="https://i.postimg.cc/5tdY23yd/4.png" alt="PK Kokurikulum" class="w-14 h-14 rounded-full object-cover border-2 border-white/20 cursor-pointer hover:border-gold transition-colors shadow-lg profile-img">
+                            <div>
+                                <p class="text-xs text-blue-400 font-semibold uppercase tracking-wider">PK Kokurikulum</p>
+                                <p class="text-sm text-white font-medium">Muyan Anak Ajing</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-8 pt-5 border-t border-white/10 text-center">
+                        <p class="font-heading font-bold text-white italic tracking-wide text-sm">
+                            "Mansang Selepong Mansang"
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN: SISTEM EVIDENS DIGITAL -->
+            <div class="lg:col-span-9 flex flex-col gap-6">
+                
+                <div class="flex justify-between items-end px-2">
+                    <div>
+                        <h2 class="text-2xl font-heading font-bold text-white">Sistem Evidens Digital</h2>
+                        <p class="text-slate text-sm mt-1">Pilih standard untuk pengisian evidens dan muat naik fail.</p>
+                    </div>
+                </div>
+
+                <!-- Grid Standards 1 to 4 -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    
+                    <button class="std-card glass-panel rounded-2xl p-6 text-left cursor-pointer relative overflow-hidden group" onclick="openModal('STANDARD 1', 'Kepimpinan', 'biasa')">
+                        <div class="absolute top-0 right-0 w-24 h-24 bg-blue-500/10 rounded-full blur-2xl group-hover:bg-amber-500/20 transition-colors"></div>
+                        <i class="fa-solid fa-chess-king text-3xl text-white/70 mb-4 icon-box block"></i>
+                        <h4 class="text-xs text-gold font-bold tracking-widest mb-1">STANDARD 1</h4>
+                        <p class="text-lg font-heading font-semibold text-white">Kepimpinan</p>
+                    </button>
+
+                    <button class="std-card glass-panel rounded-2xl p-6 text-left cursor-pointer relative overflow-hidden group" onclick="openModal('STANDARD 2', 'Pengurusan Organisasi', 'biasa')">
+                        <div class="absolute top-0 right-0 w-24 h-24 bg-blue-500/10 rounded-full blur-2xl group-hover:bg-amber-500/20 transition-colors"></div>
+                        <i class="fa-solid fa-sitemap text-3xl text-white/70 mb-4 icon-box block"></i>
+                        <h4 class="text-xs text-gold font-bold tracking-widest mb-1">STANDARD 2</h4>
+                        <p class="text-lg font-heading font-semibold text-white">Pengurusan Organisasi</p>
+                    </button>
+
+                    <button class="std-card glass-panel rounded-2xl p-6 text-left cursor-pointer relative overflow-hidden group" onclick="openModal('STANDARD 3.1', 'Pengurusan Kurikulum', 'biasa')">
+                        <div class="absolute top-0 right-0 w-24 h-24 bg-blue-500/10 rounded-full blur-2xl group-hover:bg-amber-500/20 transition-colors"></div>
+                        <i class="fa-solid fa-book-open text-3xl text-white/70 mb-4 icon-box block"></i>
+                        <h4 class="text-xs text-gold font-bold tracking-widest mb-1">STANDARD 3.1</h4>
+                        <p class="text-lg font-heading font-semibold text-white">Pengurusan Kurikulum</p>
+                    </button>
+
+                    <button class="std-card glass-panel rounded-2xl p-6 text-left cursor-pointer relative overflow-hidden group" onclick="openModal('STANDARD 3.2', 'Pengurusan Kokurikulum', 'biasa')">
+                        <div class="absolute top-0 right-0 w-24 h-24 bg-blue-500/10 rounded-full blur-2xl group-hover:bg-amber-500/20 transition-colors"></div>
+                        <i class="fa-solid fa-running text-3xl text-white/70 mb-4 icon-box block"></i>
+                        <h4 class="text-xs text-gold font-bold tracking-widest mb-1">STANDARD 3.2</h4>
+                        <p class="text-lg font-heading font-semibold text-white">Pengurusan Kokurikulum</p>
+                    </button>
+
+                    <button class="std-card glass-panel rounded-2xl p-6 text-left cursor-pointer relative overflow-hidden group" onclick="openModal('STANDARD 3.3', 'Pengurusan Hal Ehwal Murid', 'biasa')">
+                        <div class="absolute top-0 right-0 w-24 h-24 bg-blue-500/10 rounded-full blur-2xl group-hover:bg-amber-500/20 transition-colors"></div>
+                        <i class="fa-solid fa-users text-3xl text-white/70 mb-4 icon-box block"></i>
+                        <h4 class="text-xs text-gold font-bold tracking-widest mb-1">STANDARD 3.3</h4>
+                        <p class="text-lg font-heading font-semibold text-white">Pengurusan HEM</p>
+                    </button>
+
+                    <button class="std-card glass-panel rounded-2xl p-6 text-left cursor-pointer relative overflow-hidden group" onclick="openModal('STANDARD 4', 'Pembelajaran dan Pemudahcaraan', 'biasa')">
+                        <div class="absolute top-0 right-0 w-24 h-24 bg-blue-500/10 rounded-full blur-2xl group-hover:bg-amber-500/20 transition-colors"></div>
+                        <i class="fa-solid fa-chalkboard-user text-3xl text-white/70 mb-4 icon-box block"></i>
+                        <h4 class="text-xs text-gold font-bold tracking-widest mb-1">STANDARD 4</h4>
+                        <p class="text-lg font-heading font-semibold text-white">PdPc</p>
+                    </button>
+
+                </div>
+
+                <!-- STANDARD 5 CARD -->
+                <div class="glass-panel rounded-3xl p-8 relative overflow-hidden border border-white/10 mt-2">
+                    <div class="absolute inset-0 bg-gradient-to-br from-gold/10 to-transparent pointer-events-none"></div>
+                    <div class="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
+                        <div>
+                            <h4 class="text-sm text-gold font-bold tracking-widest mb-1">STANDARD 5</h4>
+                            <h2 class="text-2xl font-heading font-bold text-white">PENCAPAIAN KAMI</h2>
+                            <p class="text-slate text-sm mt-1">Muat naik rekod sijil dan anugerah pencapaian.</p>
+                        </div>
+                        <div class="flex gap-4 w-full md:w-auto">
+                            <button onclick="openModal('STANDARD 5', 'Pencapaian Sekolah', 'sekolah')" class="flex-1 md:flex-none px-6 py-3 rounded-xl bg-white/5 border border-white/20 hover:border-gold hover:bg-gold/10 text-white font-medium transition-all duration-300 flex items-center justify-center gap-2 group shadow-lg">
+                                <i class="fa-solid fa-school text-blue-400 group-hover:text-gold transition-colors"></i> SEKOLAH
+                            </button>
+                            <button onclick="openModal('STANDARD 5', 'Pencapaian Guru', 'guru')" class="flex-1 md:flex-none px-6 py-3 rounded-xl bg-white/5 border border-white/20 hover:border-gold hover:bg-gold/10 text-white font-medium transition-all duration-300 flex items-center justify-center gap-2 group shadow-lg">
+                                <i class="fa-solid fa-chalkboard-teacher text-blue-400 group-hover:text-gold transition-colors"></i> GURU
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- UPLOAD MODAL -->
+    <div id="uploadModal" class="fixed inset-0 z-50 flex items-center justify-center hidden opacity-0 transition-opacity duration-300 px-4">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal()"></div>
+        <div class="glass-panel w-full max-w-lg rounded-3xl p-8 relative z-10 transform scale-95 transition-transform duration-300" id="modalContent">
+            
+            <button onclick="closeModal()" class="absolute top-6 right-6 text-slate hover:text-white transition-colors">
+                <i class="fa-solid fa-times text-xl"></i>
+            </button>
+
+            <div class="mb-6">
+                <p id="modalStdBadge" class="text-xs text-gold font-bold tracking-widest mb-1 uppercase">STANDARD X</p>
+                <h3 id="modalStdTitle" class="text-2xl font-heading font-bold text-white">Tajuk Standard</h3>
+            </div>
+
+            <form id="uploadForm" class="space-y-6">
+                <!-- Input Name -->
+                <div>
+                    <label class="block text-sm font-medium text-slate mb-2">Nama Evidens</label>
+                    <input type="text" id="evidensName" class="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold transition-colors" placeholder="Tuliskan Nama Evidens...">
+                    <p id="evidensGuide" class="text-xs text-blue-300 mt-2 italic">Contoh: Minit Mesyuarat HEM Bil 1 2026</p>
+                </div>
+
+                <!-- File Upload -->
+                <div>
+                    <label class="block text-sm font-medium text-slate mb-2">Dokumen / Imej</label>
+                    <input type="file" id="fileInput" class="hidden" accept=".pdf, .jpg, .jpeg, .png">
+                    <div id="dropZone" class="upload-area rounded-xl p-8 flex flex-col items-center justify-center text-center cursor-pointer bg-black/20" onclick="document.getElementById('fileInput').click()">
+                        <i id="uploadIcon" class="fa-solid fa-cloud-arrow-up text-4xl text-slate mb-3 transition-colors"></i>
+                        <p id="fileNameDisplay" class="text-sm font-medium text-white mb-1">Pilih fail dari peranti anda</p>
+                        <p class="text-xs text-slate">PDF, JPG, PNG dibenarkan</p>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <button type="button" id="submitBtn" onclick="submitEvidens()" class="w-full bg-gradient-to-r from-blue-700 to-blue-900 hover:from-blue-600 hover:to-blue-800 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg hover:shadow-blue-500/25 flex justify-center items-center gap-2 border border-blue-500/30">
+                    <i class="fa-brands fa-google-drive"></i> HANTAR KE DRIVE
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- SUCCESS MODAL -->
+    <div id="successModal" class="fixed inset-0 z-50 flex items-center justify-center hidden opacity-0 transition-opacity duration-300 px-4">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeSuccessModal()"></div>
+        <div class="glass-panel w-full max-w-sm rounded-3xl p-8 text-center relative z-10 border border-green-500/30 shadow-[0_0_40px_rgba(34,197,94,0.15)]">
+            <div class="w-20 h-20 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-5 border border-green-500/50">
+                <i class="fa-solid fa-check text-4xl text-green-400 drop-shadow-[0_0_10px_rgba(34,197,94,0.8)]"></i>
+            </div>
+            <h3 class="text-xl font-heading font-bold text-white mb-2">Berjaya!</h3>
+            <p class="text-slate text-sm mb-8">Tahniah, evidens anda telah berjaya dihantar ke Google Drive. Terima kasih atas kerjasama anda.</p>
+            <button onclick="closeSuccessModal()" class="w-full bg-white/10 hover:bg-white/20 border border-white/20 text-white font-medium py-3 rounded-xl transition-all">
+                TUTUP
+            </button>
+        </div>
+    </div>
+
+    <!-- IMAGE VIEWER MODAL -->
+    <div id="imageModal" class="fixed inset-0 z-50 flex items-center justify-center hidden opacity-0 transition-opacity duration-300 px-4">
+        <div class="absolute inset-0 bg-black/90 backdrop-blur-md" onclick="closeImageModal()"></div>
+        <button onclick="closeImageModal()" class="absolute top-6 right-6 text-white hover:text-gold transition-colors z-20 text-3xl">
+            <i class="fa-solid fa-times"></i>
+        </button>
+        <img id="enlargedImg" src="" alt="Profile" class="relative z-10 max-w-full max-h-[85vh] rounded-2xl shadow-2xl border border-white/10 object-contain">
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- TETAPAN API GOOGLE DRIVE APP SCRIPT ---
+        const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwM0aNr_kSFmEuvHL1hHs1CnAc4RuVQZ99OI9zVrb5mkN3Jwgn1ecA_8XejYA7yVN2aQg/exec"; 
+
+        // Pembolehubah Global
+        let currentStandard = "";
+        let currentType = "";
+        let currentFile = null;
+
+        // Modal Elements
+        const uploadModal = document.getElementById('uploadModal');
+        const modalContent = document.getElementById('modalContent');
+        const successModal = document.getElementById('successModal');
+        const imageModal = document.getElementById('imageModal');
+        
+        // Form Elements
+        const fileInput = document.getElementById('fileInput');
+        const dropZone = document.getElementById('dropZone');
+        const uploadIcon = document.getElementById('uploadIcon');
+        const fileNameDisplay = document.getElementById('fileNameDisplay');
+        const evidensName = document.getElementById('evidensName');
+        const evidensGuide = document.getElementById('evidensGuide');
+        const submitBtn = document.getElementById('submitBtn');
+
+        // Fungsi Buka Modal Upload
+        function openModal(std, title, type) {
+            currentStandard = std; 
+            currentType = type;    
+
+            document.getElementById('modalStdBadge').innerText = std;
+            document.getElementById('modalStdTitle').innerText = title;
+            
+            // Set teks panduan berbeza ikut jenis pengisian
+            if(type === 'biasa') {
+                evidensGuide.innerText = "Tuliskan Nama Evidens diikuti tahun.\nContoh: Minit Mesyuarat HEM Bil 1 2026";
+            } else if (type === 'sekolah') {
+                evidensGuide.innerText = "Peringkat, Nama Sijil/Anugerah, Tahun\nContoh: PERINGKAT DAERAH ANUGERAH PENCAPAIAN PRA SEKOLAH LUAR BANDAR 2025";
+            } else if (type === 'guru') {
+                evidensGuide.innerText = "Peringkat, Nama Sijil, Nama Guru\nContoh: PERINGKAT ANTARABANGSA GOOGLE CERTIFICATION LEVEL 1 2026 (CYNTHIA JACQUELYN ANAK NANANG)";
+            }
+
+            // Reset form
+            evidensName.value = '';
+            resetFileUI();
+
+            uploadModal.classList.remove('hidden');
+            void uploadModal.offsetWidth; // Trigger reflow untuk animasi
+            uploadModal.classList.remove('opacity-0');
+            modalContent.classList.remove('scale-95');
+            document.body.style.overflow = 'hidden'; // Halang background scrolling
+        }
+
+        // Fungsi Tutup Modal Upload
+        function closeModal() {
+            uploadModal.classList.add('opacity-0');
+            modalContent.classList.add('scale-95');
+            setTimeout(() => {
+                uploadModal.classList.add('hidden');
+                document.body.style.overflow = 'auto';
+            }, 300);
+        }
+
+        // --- PENGURUSAN PEMILIHAN FAIL (DRAG & DROP / KLIK) ---
+        fileInput.addEventListener('change', function(e) {
+            if (e.target.files.length > 0) {
+                currentFile = e.target.files[0];
+                updateFileUI(currentFile.name);
+            }
+        });
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+        
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+        
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            if (e.dataTransfer.files.length > 0) {
+                currentFile = e.dataTransfer.files[0];
+                updateFileUI(currentFile.name);
+            }
+        });
+
+        function updateFileUI(name) {
+            fileNameDisplay.innerText = name;
+            fileNameDisplay.classList.remove('text-white');
+            fileNameDisplay.classList.add('text-gold');
+            uploadIcon.className = "fa-solid fa-circle-check text-4xl text-green-400 mb-3 drop-shadow-md";
+            dropZone.style.borderColor = "#FFB800";
+        }
+
+        function resetFileUI() {
+            currentFile = null;
+            fileInput.value = '';
+            fileNameDisplay.innerText = "Pilih fail dari peranti anda";
+            fileNameDisplay.classList.remove('text-gold');
+            fileNameDisplay.classList.add('text-white');
+            uploadIcon.className = "fa-solid fa-cloud-arrow-up text-4xl text-slate mb-3 transition-colors";
+            dropZone.style.borderColor = "";
+        }
+
+        // --- FUNGSI HELPER: Convert Imej Ke PDF menggunakan jsPDF ---
+        function convertImageToPDF(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = new Image();
+                    img.src = e.target.result;
+                    img.onload = function() {
+                        const { jsPDF } = window.jspdf;
+                        
+                        // Tentukan orientasi berdasarkan saiz imej
+                        const orientation = img.width > img.height ? 'landscape' : 'portrait';
+                        const doc = new jsPDF(orientation, 'mm', 'a4');
+                        
+                        // Kira saiz agar muat penuh tanpa 'crop'
+                        const pageWidth = doc.internal.pageSize.getWidth();
+                        const pageHeight = doc.internal.pageSize.getHeight();
+                        const imgRatio = img.width / img.height;
+                        const pageRatio = pageWidth / pageHeight;
+                        
+                        let finalWidth, finalHeight;
+                        
+                        if (imgRatio > pageRatio) {
+                            finalWidth = pageWidth;
+                            finalHeight = pageWidth / imgRatio;
+                        } else {
+                            finalHeight = pageHeight;
+                            finalWidth = pageHeight * imgRatio;
+                        }
+
+                        // Pusatkan imej
+                        const x = (pageWidth - finalWidth) / 2;
+                        const y = (pageHeight - finalHeight) / 2;
+
+                        doc.addImage(img, 'JPEG', x, y, finalWidth, finalHeight);
+                        
+                        // Menghasilkan fail (Blob) untuk dimuat naik
+                        const pdfBlob = doc.output('blob');
+                        resolve(pdfBlob);
+                    };
+                    img.onerror = reject;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // --- FUNGSI HELPER: Convert Fail/Blob ke format Base64 (Untuk dihantar melalui JSON) ---
+        function fileToBase64(fileOrBlob) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(fileOrBlob);
+                reader.onload = () => resolve(reader.result.split(',')[1]); // Ambil string base64 sahaja
+                reader.onerror = error => reject(error);
+            });
+        }
+
+        // --- PROSES PENGHANTARAN UTAMA KE GOOGLE DRIVE ---
+        async function submitEvidens() {
+            const nameValue = evidensName.value.trim();
+            
+            // 1. Validasi Borang
+            if (!nameValue) {
+                alert("Sila isi Nama Evidens terlebih dahulu.");
+                evidensName.focus();
+                return;
+            }
+            if (!currentFile) {
+                alert("Sila pilih dokumen atau gambar untuk dimuat naik.");
+                return;
+            }
+
+            // Simpan status asal butang
+            const originalBtnHtml = submitBtn.innerHTML;
+            const isImage = currentFile.type.startsWith('image/');
+            
+            // Mula proses paparan 'Loading' pertama
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = `<div class="loader"></div> <span class="tracking-wide">${isImage ? 'MENUKAR IMEJ KE PDF...' : 'MEMPROSES FAIL...'}</span>`;
+
+            try {
+                let finalBlob = currentFile;
+                let finalMimeType = currentFile.type;
+                let finalFileName = currentFile.name;
+
+                // 2. Automatik tukar Gambar kepada fail PDF (Proses Client-side)
+                if (isImage) {
+                    finalBlob = await convertImageToPDF(currentFile);
+                    finalMimeType = 'application/pdf';
+                    finalFileName = nameValue + ".pdf"; 
+                }
+
+                // Tukar paparan Loading kedua
+                submitBtn.innerHTML = `<div class="loader"></div> <span class="tracking-wide">MEMUAT NAIK KE DRIVE...</span>`;
+                
+                // 3. Convert ke format Base64 yang sesuai untuk dihantar melalui Internet
+                const base64Data = await fileToBase64(finalBlob);
+
+                // 4. Sediakan 'Bungkusan Data' (Payload JSON) ke Google App Script
+                const payload = {
+                    standard: currentStandard,
+                    type: currentType,
+                    evidensName: nameValue,
+                    fileName: finalFileName,
+                    mimeType: finalMimeType,
+                    fileData: base64Data
+                };
+
+                // 5. Buat permintaan (Fetch POST) terus ke URL Web App Google anda
+                const response = await fetch(GOOGLE_SCRIPT_URL, {
+                    method: 'POST',
+                    body: JSON.stringify(payload)
+                });
+
+                // Tunggu maklumbalas berjaya dari pelayan (Google Drive)
+                const result = await response.json();
+
+                if (result.status === 'success') {
+                    // Berjaya: Tutup modal borang, buka modal makluman
+                    closeModal();
+                    setTimeout(openSuccessModal, 300);
+                } else {
+                    // Gagal
+                    throw new Error(result.message || "Ralat Pelayan Google Drive.");
+                }
+
+            } catch (error) {
+                alert("Terdapat ralat semasa menghantar fail.\nSila pastikan Web App URL aktif & diizinkan (Anyone).\n\n" + error.message);
+                console.error(error);
+            } finally {
+                // Sentiasa kembalikan butang ke keadaan asal sama ada berjaya atau gagal
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalBtnHtml;
+            }
+        }
+
+        // --- PENGURUSAN MODAL BERJAYA (SUCCESS MODAL) ---
+        function openSuccessModal() {
+            successModal.classList.remove('hidden');
+            void successModal.offsetWidth;
+            successModal.classList.remove('opacity-0');
+        }
+
+        function closeSuccessModal() {
+            successModal.classList.add('opacity-0');
+            setTimeout(() => {
+                successModal.classList.add('hidden');
+            }, 300);
+        }
+
+        // --- PENGURUSAN IMAGE VIEWER PENTADBIRAN ---
+        const profileImages = document.querySelectorAll('.profile-img');
+        const enlargedImg = document.getElementById('enlargedImg');
+
+        profileImages.forEach(img => {
+            img.addEventListener('click', function() {
+                enlargedImg.src = this.src;
+                imageModal.classList.remove('hidden');
+                void imageModal.offsetWidth;
+                imageModal.classList.remove('opacity-0');
+                document.body.style.overflow = 'hidden';
+            });
+        });
+
+        function closeImageModal() {
+            imageModal.classList.add('opacity-0');
+            setTimeout(() => {
+                imageModal.classList.add('hidden');
+                document.body.style.overflow = 'auto';
+            }, 300);
+        }
+
+    </script>
+</body>
+</html>
